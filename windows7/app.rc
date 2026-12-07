@@ -1,0 +1,35 @@
+// Windows resource file for main application
+// Embeds the manifest to request admin privileges (required for SMART IOCTL)
+
+// Application icon and UAC manifest. WiX also uses this icon for shortcuts
+// and Add/Remove Programs.
+1 ICON "icons/icon.ico"
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION VERSION_MAJOR,VERSION_MINOR,VERSION_PATCH,0
+PRODUCTVERSION VERSION_MAJOR,VERSION_MINOR,VERSION_PATCH,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Feiling Information\0"
+            VALUE "FileDescription", "Feiling EIS Client\0"
+            VALUE "FileVersion", VERSION_STRING "\0"
+            VALUE "InternalName", "FeilingClient\0"
+            VALUE "OriginalFilename", "FeilingClient.exe\0"
+            VALUE "ProductName", "Feiling EIS Client\0"
+            VALUE "ProductVersion", VERSION_STRING "\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

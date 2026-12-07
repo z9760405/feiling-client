@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?ifndef var.ProductCode ?>
+  <?define ProductCode="*" ?>
+  <?endif ?>
+  <Product
+    Id="$(var.ProductCode)"
+    Name="Feiling EIS Client"
+    UpgradeCode="12345678-1234-1234-1234-123456789012"
+    Manufacturer="Feiling Information"
+    Language="1033"
+    Version="$(var.Version)">
+
+    <Package
+      Id="*"
+      InstallerVersion="500"
+      Compressed="yes"
+      InstallScope="perMachine" />
+
+    <MajorUpgrade
+      AllowSameVersionUpgrades="yes"
+      DowngradeErrorMessage="A newer version of Feiling EIS Client is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <!-- MajorUpgrade blocks downgrades; force the accepted package to replace
+         equal-version runtime DLLs and the unversioned updater executable. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+    <?ifdef var.ServiceMode ?>
+    <Property Id="FEILING_WINDOWS_BUILD">
+      <RegistrySearch Id="ModernWindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="This installer requires 64-bit Windows. The 64-bit operating system check failed; this does not identify the system as Windows 7.">VersionNT64</Condition>
+    <Condition Message="Unable to read the Windows build number. Check HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\CurrentBuildNumber and collect an MSI verbose log. Do not switch to the Windows 7 installer based on this message.">NOT VersionNT64 OR FEILING_WINDOWS_BUILD</Condition>
+    <Condition Message="The detected Windows build does not meet this installer's Windows 10/11 requirement (build 10240 or later). Check the actual OS build and MSI log before choosing another installer.">NOT VersionNT64 OR NOT FEILING_WINDOWS_BUILD OR FEILING_WINDOWS_BUILD &gt;= 10240</Condition>
+    <Condition Message="Windows Installer rollback must be enabled for Feiling service migration.">NOT RollbackDisabled</Condition>
+    <!-- Native actions fail closed on ambiguous or undecryptable identities. -->
+    <Binary Id="ProfileMigration" SourceFile="$(var.MigrationDll)" />
+    <CustomAction Id="MsiInitialize" BinaryKey="ProfileMigration" DllEntry="MsiInitialize" Execute="immediate" Return="check" />
+    <CustomAction Id="MsiSnapshot" BinaryKey="ProfileMigration" DllEntry="MsiSnapshot" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="MsiPrepareSession" BinaryKey="ProfileMigration" DllEntry="MsiPrepareSession" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="MsiApplyProfile" BinaryKey="ProfileMigration" DllEntry="MsiApplyProfile" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="MsiRestoreProfile" BinaryKey="ProfileMigration" DllEntry="MsiRestoreProfile" Execute="rollback" Impersonate="no" Return="check" />
+    <CustomAction Id="MsiCheckHealth" BinaryKey="ProfileMigration" DllEntry="MsiCheckHealth" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="MsiCommitProfile" BinaryKey="ProfileMigration" DllEntry="MsiCommitProfile" Execute="commit" Impersonate="no" Return="check" />
+    <Property Id="FEILING_UPDATE_PENDING" Secure="yes">
+      <RegistrySearch Id="PendingRecoveryJournal" Root="HKLM" Key="Software\FeilingClient\Service" Name="UpdatePending" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="A Feiling update is awaiting recovery. Allow recovery to finish before installing, repairing or uninstalling.">NOT FEILING_UPDATE_PENDING</Condition>
+    <CustomAction Id="SetServiceCommand" Property="SC_EXECUTABLE" Value="[System64Folder]sc.exe" />
+    <CustomAction Id="SetTaskCommand" Property="TASK_EXECUTABLE" Value="[System64Folder]schtasks.exe" />
+    <CustomAction Id="ConfigureServiceRecovery" Property="SC_EXECUTABLE" ExeCommand="failure FeilingClientService reset= 86400 actions= restart/60000/restart/60000/restart/60000" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="SetKillCommand" Property="KILL_EXECUTABLE" Value="[System64Folder]taskkill.exe" />
+    <CustomAction Id="SetShellCommand" Property="SHELL_EXECUTABLE" Value="[System64Folder]cmd.exe" />
+    <CustomAction Id="StopStatusViewer" Property="KILL_EXECUTABLE" ExeCommand="/F /IM FeilingClientStatus.exe" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="RemoveStatusViewer" Property="SHELL_EXECUTABLE" ExeCommand="/c del /f /q &quot;[CommonAppDataFolder]FeilingClientStatus\FeilingClientStatus.*&quot; &quot;[CommonAppDataFolder]FeilingClientStatus\status.*&quot; &amp; rmdir &quot;[CommonAppDataFolder]FeilingClientStatus&quot;" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="RemoveDesktopAutostart" Property="TASK_EXECUTABLE" ExeCommand="/Delete /TN FeilingClientAutoStart /F" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="RemoveUpdateRecovery" Property="TASK_EXECUTABLE" ExeCommand="/Delete /TN FeilingClientUpdateRecovery /F" Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="MsiInitialize" Sequence="1492">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="MsiRestoreProfile" Sequence="1510">NOT REMOVE~="ALL" AND NOT FEILING_INTERNAL_RECOVERY</Custom>
+      <Custom Action="MsiSnapshot" Sequence="1511">NOT REMOVE~="ALL" AND NOT FEILING_INTERNAL_RECOVERY</Custom>
+      <Custom Action="MsiPrepareSession" Sequence="1512">NOT REMOVE~="ALL" AND NOT FEILING_INTERNAL_RECOVERY</Custom>
+      <Custom Action="MsiApplyProfile" Sequence="1513">NOT REMOVE~="ALL" AND NOT FEILING_INTERNAL_RECOVERY</Custom>
+      <Custom Action="MsiCheckHealth" Sequence="6101">NOT REMOVE~="ALL" AND NOT FEILING_INTERNAL_RECOVERY</Custom>
+      <Custom Action="MsiCommitProfile" Sequence="6500">NOT REMOVE~="ALL" AND NOT FEILING_INTERNAL_RECOVERY</Custom>
+      <Custom Action="SetServiceCommand" Sequence="1490">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="SetTaskCommand" Sequence="1491">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="ConfigureServiceRecovery" Sequence="5801">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="RemoveDesktopAutostart" Sequence="3499">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="SetKillCommand" Sequence="1493">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="SetShellCommand" Sequence="1494">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="StopStatusViewer" Sequence="3496">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="RemoveStatusViewer" Sequence="3497">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="RemoveUpdateRecovery" Sequence="3498">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+    <?endif ?>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="APPLICATIONFOLDER" Name="FeilingClient">
+          <Component Id="MainExecutable" Guid="*" Win64="yes">
+            <File Id="MainExe" Name="FeilingClient.exe" Source="$(var.StageDir)/FeilingClient.exe" KeyPath="yes" />
+            <File Id="ServiceBuild" Name="service-build.json" Source="$(var.StageDir)/service-build.json" />
+            <?ifdef var.ServiceMode ?>
+            <ServiceInstall Id="ClientService" Name="FeilingClientService" DisplayName="Feiling EIS Client Service" Description="Feiling EIS background inventory agent" Type="ownProcess" Start="auto" ErrorControl="normal" Vital="yes" Arguments="--service" Account="LocalSystem" />
+            <ServiceControl Id="ServiceLifecycle" Name="FeilingClientService" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+            <?else ?>
+            <ServiceControl Id="ServiceLifecycle" Name="FeilingClientService" Stop="both" Remove="uninstall" Wait="yes" />
+            <?endif ?>
+          </Component>
+          <Component Id="UpdaterExecutable" Guid="*" Win64="yes">
+            <File Id="UpdaterExe" Name="updater.exe" Source="$(var.StageDir)/updater.exe" KeyPath="yes" />
+          </Component>
+          <Component Id="StatusViewerExecutable" Guid="*" Win64="yes">
+            <File Id="StatusViewerExe" Name="FeilingClientStatus.exe" Source="$(var.StageDir)/FeilingClientStatus.exe" KeyPath="yes" />
+            <!-- Starts the viewer at every account's logon, from the copy the service keeps under
+                 ProgramData (never from this folder: a running viewer would lock the file against
+                 the next update). The service writes the same value for machines updated by ZIP;
+                 owning it here lets an uninstall remove it. -->
+            <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="FeilingClientStatus" Type="string" Value="&quot;[CommonAppDataFolder]FeilingClientStatus\FeilingClientStatus.exe&quot; --logon" />
+          </Component>
+          <Component Id="NetworkTestHelper" Guid="*" Win64="yes">
+            <File Id="Ndt7Exe" Name="ndt7-client.exe" Source="$(var.StageDir)/ndt7-client.exe" KeyPath="yes" />
+            <File Id="Ndt7License" Name="ndt7-LICENSE.txt" Source="$(var.StageDir)/ndt7-LICENSE.txt" />
+          </Component>
+          <!-- New component identity migrates installations whose older MSI
+               registered a newer loader version but later removed the file. -->
+          <Component Id="WebView2LoaderComponent" Guid="F56B0B09-DB38-4285-86EF-98CEA7A8C5F3" Win64="yes">
+            <File Id="WebView2Loader" Name="WebView2Loader.dll" Source="$(var.StageDir)/WebView2Loader.dll" KeyPath="yes" />
+          </Component>
+          <Directory Id="AssetsDir" Name="assets">
+            <Component Id="RuntimeAssets" Guid="*" Win64="yes">
+              <File Id="Favicon" Name="favicon.ico" Source="$(var.StageDir)/assets/favicon.ico" KeyPath="yes" />
+              <File Id="FeilingLogo" Name="feiling_logo.png" Source="$(var.StageDir)/assets/feiling_logo.png" />
+              <File Id="LineQRCode" Name="line_offical_qrcode.png" Source="$(var.StageDir)/assets/line_offical_qrcode.png" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ProgramMenuDir" Name="Feiling Information">
+          <Component Id="StartMenuShortcutComponent" Guid="*">
+            <Shortcut
+              Id="StartMenuShortcut"
+              Name="Feiling EIS Client"
+              Description="Feiling EIS asset management client"
+              Target="[APPLICATIONFOLDER]FeilingClientStatus.exe"
+              WorkingDirectory="APPLICATIONFOLDER" />
+            <RemoveFolder Id="RemoveProgramMenuDir" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\FeilingClient" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopShortcutComponent" Guid="*">
+          <Shortcut
+            Id="DesktopShortcut"
+            Name="Feiling EIS Client"
+            Description="Feiling EIS asset management client"
+            Target="[APPLICATIONFOLDER]FeilingClientStatus.exe"
+            WorkingDirectory="APPLICATIONFOLDER" />
+          <RegistryValue Root="HKCU" Key="Software\FeilingClient" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </Directory>
+
+    <Feature Id="MainApplication" Title="Feiling EIS Client" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="UpdaterExecutable" />
+      <ComponentRef Id="StatusViewerExecutable" />
+      <ComponentRef Id="NetworkTestHelper" />
+      <ComponentRef Id="WebView2LoaderComponent" />
+      <ComponentRef Id="RuntimeAssets" />
+      <ComponentRef Id="StartMenuShortcutComponent" />
+      <ComponentRef Id="DesktopShortcutComponent" />
+    </Feature>
+
+    <Icon Id="ProductIcon" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://eis.feiling.com.tw" />
+  </Product>
+</Wix>

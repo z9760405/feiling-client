@@ -1,0 +1,197 @@
+﻿<?xml version='1.0' encoding='UTF-8'?>
+<Wix xmlns='http://schemas.microsoft.com/wix/2006/wi'>
+    <Product
+        Id='*'
+        Name='斐嶺資訊客戶端'
+        UpgradeCode='12345678-1234-1234-1234-123456789012'
+        Manufacturer='斐嶺資訊'
+        Language='1028'
+        Codepage='950'
+        Version='$(var.Version)'>
+
+        <Package
+            Id='*'
+            Keywords='Installer'
+            Description='斐嶺資訊客戶端 Installer'
+            Manufacturer='斐嶺資訊'
+            InstallerVersion='450'
+            Languages='1028'
+            Compressed='yes'
+            InstallScope='perMachine'
+            SummaryCodepage='950'
+        />
+
+        <MajorUpgrade
+            AllowSameVersionUpgrades='yes'
+            DowngradeErrorMessage='A newer version is already installed.'
+        />
+
+        <Media Id='1' Cabinet='media1.cab' EmbedCab='yes' DiskPrompt='CD-ROM #1' />
+        <Property Id='DiskPrompt' Value='斐嶺資訊客戶端 Installation Disc #1' />
+
+        <Directory Id='TARGETDIR' Name='SourceDir'>
+            <Directory Id='ProgramFiles64Folder' Name='PFiles'>
+                <Directory Id='APPLICATIONFOLDER' Name='FeilingClient'>
+                    <Component Id='MainExecutable' Guid='*'>
+                        <File
+                            Id='MainExe'
+                            Name='FeilingClient.exe'
+                            DiskId='1'
+                            Source='$(var.CargoTargetBinDir)\FeilingClient.exe'
+                            KeyPath='yes'
+                        />
+                    </Component>
+
+                    <Component Id='UpdaterExecutable' Guid='*'>
+                        <File
+                            Id='UpdaterExe'
+                            Name='updater.exe'
+                            DiskId='1'
+                            Source='$(var.UpdaterDir)\updater.exe'
+                            KeyPath='yes'
+                        />
+                    </Component>
+
+                    <Directory Id='AssetsDir' Name='assets'>
+                        <Component Id='QRCodeComponent' Guid='*'>
+                            <File Id='QRCodePNG' Name='line_offical_qrcode.png' DiskId='1' Source='$(var.CargoTargetBinDir)\assets\line_offical_qrcode.png' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='FaviconComponent' Guid='*'>
+                            <File Id='FaviconICO' Name='favicon.ico' DiskId='1' Source='$(var.CargoTargetBinDir)\assets\favicon.ico' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='HeaderComponent' Guid='*'>
+                            <File Id='HeaderSVG' Name='header.svg' DiskId='1' Source='$(var.CargoTargetBinDir)\assets\header.svg' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='TailwindComponent' Guid='*'>
+                            <File Id='TailwindCSS' Name='tailwind.css' DiskId='1' Source='$(var.CargoTargetBinDir)\assets\tailwind.css' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='FeilingLogoComponent' Guid='*'>
+                            <File Id='FeilingLogoPNG' Name='feiling_logo.png' DiskId='1' Source='$(var.CargoTargetBinDir)\assets\feiling_logo.png' KeyPath='yes'/>
+                        </Component>
+                        
+                        <!-- Styling subdirectory -->
+                        <Directory Id='StylingDir' Name='styling'>
+                            <Component Id='StylingComponent' Guid='*'>
+                                <File Id='MainCSS' Name='main.css' DiskId='1' Source='$(var.CargoTargetBinDir)\assets\styling\main.css' KeyPath='yes'/>
+                            </Component>
+                        </Directory>
+                    </Directory>
+                </Directory>
+            </Directory>
+
+            <Directory Id='ProgramMenuFolder' Name='Programs'>
+                <Directory Id='ProgramMenuDir' Name='斐嶺資訊'>
+                    <Component Id='ProgramMenuDirComponent' Guid='*'>
+                        <Shortcut
+                            Id='StartMenuShortcut'
+                            Name='斐嶺資訊客戶端'
+                            Target='[APPLICATIONFOLDER]FeilingClient.exe'
+                            WorkingDirectory='APPLICATIONFOLDER'
+                            Icon='ProductIcon'
+                            IconIndex='0'
+                        />
+                        <RemoveFolder Id='RemoveProgramMenuDir' On='uninstall'/>
+                        <RegistryValue Root='HKCU' Key='Software\FeilingClient\StartMenu' Type='string' Value='' KeyPath='yes'/>
+                    </Component>
+                </Directory>
+            </Directory>
+
+            <Directory Id='DesktopFolder' Name='Desktop'>
+                <Component Id='DesktopShortcut' Guid='*'>
+                    <Shortcut
+                        Id='DesktopShortcut'
+                        Name='斐嶺資訊客戶端'
+                        Target='[APPLICATIONFOLDER]FeilingClient.exe'
+                        WorkingDirectory='APPLICATIONFOLDER'
+                        Icon='ProductIcon'
+                        IconIndex='0'
+                    />
+                    <RemoveFolder Id='DesktopFolder' On='uninstall'/>
+                    <RegistryValue Root='HKCU' Key='Software\FeilingClient\Desktop' Type='string' Value='' KeyPath='yes'/>
+                </Component>
+            </Directory>
+        </Directory>
+
+        <Feature
+            Id='MainApplication'
+            Title='斐嶺資訊客戶端'
+            Description='Main Application'
+            Level='1'
+            ConfigurableDirectory='APPLICATIONFOLDER'
+            AllowAdvertise='no'
+            Display='expand'
+            Absent='disallow'>
+            <ComponentRef Id='MainExecutable'/>
+            <ComponentRef Id='UpdaterExecutable'/>
+            <ComponentRef Id='QRCodeComponent'/>
+            <ComponentRef Id='FaviconComponent'/>
+            <ComponentRef Id='HeaderComponent'/>
+            <ComponentRef Id='TailwindComponent'/>
+            <ComponentRef Id='FeilingLogoComponent'/>
+            <ComponentRef Id='StylingComponent'/>
+            <ComponentRef Id='ProgramMenuDirComponent'/>
+
+            <Feature
+                Id='DesktopShortcutFeature'
+                Title='桌面捷徑'
+                Description='Create desktop shortcut'
+                Level='1'>
+                <ComponentRef Id='DesktopShortcut'/>
+            </Feature>
+        </Feature>
+
+        <Feature
+            Id='AutoStartFeature'
+            Title='開機自動啟動'
+            Description='Start automatically when Windows starts'
+            Level='1'>
+            <Component Id='AutoStartComponent' Directory='APPLICATIONFOLDER' Guid='*'>
+                <RegistryValue
+                    Root='HKCU'
+                    Key='Software\FeilingClient\AutoStart'
+                    Name='Enabled'
+                    Type='string'
+                    Value='1'
+                    KeyPath='yes'
+                />
+            </Component>
+        </Feature>
+
+        <!-- 安裝時建立 Task Scheduler 排程（免 UAC 管理員自啟動） -->
+        <CustomAction Id='CreateScheduledTask' Directory='APPLICATIONFOLDER'
+            ExeCommand='cmd.exe /c schtasks /Create /TN &quot;FeilingClientAutoStart&quot; /TR &quot;&amp;quot;[APPLICATIONFOLDER]FeilingClient.exe&amp;quot; --hidden&quot; /SC ONLOGON /RL HIGHEST /F'
+            Execute='deferred' Impersonate='no' Return='ignore'/>
+        <CustomAction Id='RemoveScheduledTask' Directory='APPLICATIONFOLDER'
+            ExeCommand='cmd.exe /c schtasks /Delete /TN &quot;FeilingClientAutoStart&quot; /F'
+            Execute='deferred' Impersonate='no' Return='ignore'/>
+        <!-- 清理舊版 Registry Run Key -->
+        <CustomAction Id='CleanupRegistryRunKey' Directory='APPLICATIONFOLDER'
+            ExeCommand='cmd.exe /c reg delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v FeilingClient /f'
+            Execute='deferred' Impersonate='no' Return='ignore'/>
+
+        <InstallExecuteSequence>
+            <Custom Action='CleanupRegistryRunKey' Before='CreateScheduledTask'>NOT Installed OR UPGRADINGPRODUCTCODE</Custom>
+            <Custom Action='CreateScheduledTask' Before='InstallFinalize'>NOT Installed OR UPGRADINGPRODUCTCODE</Custom>
+            <Custom Action='RemoveScheduledTask' Before='InstallFinalize'>REMOVE~="ALL"</Custom>
+        </InstallExecuteSequence>
+
+        <Icon Id='ProductIcon' SourceFile='$(var.IconPath)'/>
+        <Property Id='ARPPRODUCTICON' Value='ProductIcon'/>
+
+        <UIRef Id='WixUI_FeatureTree'/>
+        <UIRef Id='WixUI_ErrorProgressText'/>
+
+        <!-- 自定義安裝程式UI圖片（如果提供的話） -->
+        <?ifdef BannerPath ?>
+        <!-- Banner: 493x58 像素，顯示在安裝對話框頂部 -->
+        <WixVariable Id='WixUIBannerBmp' Value='$(var.BannerPath)' />
+        <?endif ?>
+        
+        <?ifdef DialogPath ?>
+        <!-- Dialog: 493x312 像素，顯示在歡迎和完成頁面左側 -->
+        <WixVariable Id='WixUIDialogBmp' Value='$(var.DialogPath)' />
+        <?endif ?>
+
+        <WixVariable Id='WixUILicenseRtf' Value='wix\License-en.rtf'/>
+    </Product>
+</Wix>

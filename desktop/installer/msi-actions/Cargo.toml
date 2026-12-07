@@ -1,0 +1,22 @@
+[package]
+name = "feiling-msi-actions"
+version = "0.7.38"
+authors = ["斐嶺資訊有限公司"]
+license = "MIT OR Apache-2.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+feiling-msi-migration = { path = "../migration-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+zeroize = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_RemoteDesktop"] }
+
+[workspace]

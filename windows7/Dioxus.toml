@@ -1,0 +1,44 @@
+[application]
+tailwind_input = "tailwind.css"
+tailwind_output = "assets/tailwind.css"
+
+# 包含 assets 資料夾到編譯輸出
+asset_dir = "assets"
+
+[bundle]
+# 桌面應用程式資源配置
+identifier = "com.feiling.customer-desktop-client"
+icon = ["icon.png"]
+resources = ["assets"]
+publisher = "斐嶺資訊有限公司"
+
+[bundle.windows]
+# Windows 圖示（已生成）
+icon_path = "icons/icon.ico"
+# 注意：自動更新系統不需要 MSI/NSIS installer
+# 只使用編譯出的可執行檔案
+
+[bundle.macos]
+# 使用自定義 Info.plist（設置 LSUIElement 隱藏 Dock 圖示）
+info_plist_path = "assets/macos/Info.plist"
+
+[web.app]
+
+# HTML title tag content
+title = "Feiling EIS Client"
+
+# include `assets` in web platform
+[web.resource]
+
+# Additional CSS style files
+style = []
+
+# Additional JavaScript files
+script = []
+
+[web.resource.dev]
+
+# Javascript code file
+# serve: [dev-server] only
+script = []
+

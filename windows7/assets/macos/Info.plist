@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Feiling EIS Client</string>
+	<key>CFBundleExecutable</key>
+	<string>FeilingClient</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.feiling.customer-desktop-client</string>
+	<key>CFBundleName</key>
+	<string>Feiling EIS Client</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.7.25</string>
+	<key>CFBundleVersion</key>
+	<string>0.7.25</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>10.13</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSUserNotificationAlertStyle</key>
+	<string>alert</string>
+	<key>NSUserNotificationsUsageDescription</key>
+	<string>接收系統通知和重要訊息</string>
+</dict>
+</plist>

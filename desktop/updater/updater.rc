@@ -1,0 +1,7 @@
+// Windows resource file for updater
+// Embeds the manifest to request admin privileges
+
+#include <winuser.h>
+
+// 1 is RT_MANIFEST
+1 24 "updater.manifest"

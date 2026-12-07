@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="zh-TW" Codepage="950" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+    <!-- WiX UI 繁體中文本地化 -->
+    
+    <!-- 授權協議對話框 -->
+    <String Id="WixUILicenseRtf">wix\License.rtf</String>
+</WixLocalization>

@@ -1,0 +1,8 @@
+target/
+__pycache__/
+.DS_Store
+*.msi
+*.zip
+*.dmg
+*.tar.gz
+*.log
