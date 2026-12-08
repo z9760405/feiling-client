@@ -1,0 +1,100 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  API_BASE_URL: https://eis.feiling.com.tw
+  RUST_STABLE: "1.95.0"
+  RUST_NIGHTLY: nightly-2026-01-15
+
+jobs:
+  windows:
+    name: Windows 10/11 (MSI + update ZIP)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross toolchain and MSI tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mingw-w64 msitools zip
+          rustup toolchain install "$RUST_STABLE" --profile minimal --target x86_64-pc-windows-gnu
+          rustup default "$RUST_STABLE"
+      - name: Unit tests of the installer migration library
+        working-directory: desktop/installer/migration-core
+        run: cargo test --locked
+      - name: Build MSI and update ZIP
+        working-directory: desktop
+        env:
+          # The pinned updater.exe of official releases is not in this repository.
+          FEILING_UPDATER_NEW_BASELINE: "1"
+          FEILING_WINDOWS_SERVICE_MSI: "1"
+          FEILING_WINDOWS_BUILD_ROOT: ${{ runner.temp }}/feiling-windows-build
+        run: bash build-windows-on-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: desktop/target/packages/
+          if-no-files-found: error
+
+  windows7:
+    name: Windows 7 SP1 x64 (executable)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nightly toolchain with rust-src
+        shell: bash
+        run: rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component rust-src
+      - name: Build
+        working-directory: windows7
+        shell: bash
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: >
+          cargo "+$RUST_NIGHTLY" build -Z build-std=std,panic_abort
+          --target x86_64-win7-windows-msvc --release --locked
+          --no-default-features --features desktop,win7-compat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows7-x64
+          path: windows7/target/x86_64-win7-windows-msvc/release/FeilingClient.exe
+          if-no-files-found: error
+
+  macos:
+    name: macOS (universal binaries)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          rustup toolchain install "$RUST_STABLE" --profile minimal --target aarch64-apple-darwin --target x86_64-apple-darwin
+          rustup default "$RUST_STABLE"
+      - name: Unit tests
+        working-directory: desktop
+        run: |
+          cargo test --locked
+          cargo test --locked --manifest-path updater/Cargo.toml
+      - name: Build both architectures
+        working-directory: desktop
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked --target "$target" --bin FeilingClient
+            cargo build --release --locked --target "$target" --manifest-path updater/Cargo.toml --bin updater
+          done
+          mkdir -p target/universal
+          lipo -create -output target/universal/FeilingClient target/aarch64-apple-darwin/release/FeilingClient target/x86_64-apple-darwin/release/FeilingClient
+          lipo -create -output target/universal/updater updater/target/aarch64-apple-darwin/release/updater updater/target/x86_64-apple-darwin/release/updater
+          lipo -info target/universal/FeilingClient target/universal/updater
+          shasum -a 256 target/universal/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: desktop/target/universal/
+          if-no-files-found: error
