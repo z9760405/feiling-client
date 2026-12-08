@@ -55,12 +55,16 @@ jobs:
       - name: Build
         working-directory: windows7
         shell: bash
-        env:
-          RUSTFLAGS: -C target-feature=+crt-static
-        run: >
-          cargo "+$RUST_NIGHTLY" build -Z build-std=std,panic_abort
-          --target x86_64-win7-windows-msvc --release --locked
-          --no-default-features --features desktop,win7-compat
+        run: |
+          # The win7 target is not one windows-targets 0.48 recognises, so its import library
+          # has to be put on the linker path by hand.
+          cargo "+$RUST_NIGHTLY" fetch --locked
+          import_lib="$(ls -d "$HOME"/.cargo/registry/src/*/windows_x86_64_msvc-0.48.5/lib | head -n 1)"
+          test -d "$import_lib"
+          export RUSTFLAGS="-C target-feature=+crt-static -L native=$(cygpath -m "$import_lib")"
+          cargo "+$RUST_NIGHTLY" build -Z build-std=std,panic_abort \
+            --target x86_64-win7-windows-msvc --release --locked \
+            --no-default-features --features desktop,win7-compat
       - uses: actions/upload-artifact@v4
         with:
           name: windows7-x64
@@ -69,7 +73,7 @@ jobs:
 
   macos:
     name: macOS (universal binaries)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain
