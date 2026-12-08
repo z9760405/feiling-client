@@ -44,6 +44,8 @@ pub fn Login() -> Element {
     let mut error_message = use_signal(|| String::new());
     let mut is_loading = use_signal(|| false);
     let mut remember_me = use_signal(|| true);
+    // 這台電腦是否回報硬體與軟體清單；預設沿用安裝時的選擇。
+    let mut report_inventory = use_signal(crate::privacy_setting::inventory_reporting_enabled);
 
     // 表單提交處理
     let on_submit = move |evt: Event<FormData>| {
@@ -55,6 +57,14 @@ pub fn Login() -> Element {
         let submitted_username = submitted_text(evt.get_first("username"), username());
         let submitted_password = submitted_text(evt.get_first("password"), password());
         let remember = remember_me();
+        // 先存下選擇再登入：登入時是否送出電腦名稱取決於它，存不下來就不登入。
+        let report = report_inventory();
+        if report != crate::privacy_setting::inventory_reporting_enabled() {
+            if let Err(reason) = crate::privacy_setting::set_inventory_reporting(report) {
+                error_message.set(format!("無法儲存資料回報設定：{reason}"));
+                return;
+            }
+        }
         is_loading.set(true);
         spawn(async move {
             error_message.set(String::new());
@@ -250,6 +260,30 @@ pub fn Login() -> Element {
                                         class: "ml-2 block text-sm text-slate-600 dark:text-slate-400 cursor-pointer select-none",
                                         r#for: "remember-me",
                                         "保持登入狀態"
+                                    }
+                                }
+
+                                // 資料回報
+                                div { class: "pt-2",
+                                    div { class: "flex items-center",
+                                        input {
+                                            class: "h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 transition-colors cursor-pointer",
+                                            id: "report-inventory",
+                                            r#type: "checkbox",
+                                            checked: report_inventory(),
+                                            oninput: move |evt| report_inventory.set(evt.checked()),
+                                        }
+                                        label {
+                                            class: "ml-2 block text-sm text-slate-600 dark:text-slate-400 cursor-pointer select-none",
+                                            r#for: "report-inventory",
+                                            "{crate::views::privacy_card::REPORTING_LABEL}"
+                                        }
+                                    }
+                                    p { class: "mt-1 ml-6 text-xs text-slate-500 dark:text-slate-500 leading-relaxed",
+                                        "{crate::views::privacy_card::REPORTING_SUMMARY}"
+                                    }
+                                    p { class: "mt-1 ml-6 text-xs text-slate-500 dark:text-slate-500 select-text break-all",
+                                        "隱私權政策：{crate::views::privacy_card::PRIVACY_POLICY_URL}"
                                     }
                                 }
 

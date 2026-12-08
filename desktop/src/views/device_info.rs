@@ -173,6 +173,8 @@ pub fn DeviceInfo() -> Element {
                     }
 
                     // 公司聯絡資訊區塊
+                    crate::views::privacy_card::InventoryReportingCard {}
+
                     div {
                         class: "mb-8 animate-slide-up",
                         style: "animation-delay: 0.2s",

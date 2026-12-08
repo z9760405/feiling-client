@@ -22,3 +22,4 @@ pub use toolbox::Toolbox;
 mod device_info;
 pub use device_info::DeviceInfo;
 pub mod device_note;
+pub mod privacy_card;

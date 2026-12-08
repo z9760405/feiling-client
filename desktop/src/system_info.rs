@@ -607,6 +607,10 @@ impl SystemInfo {
     /// 首次（快取為空）會回傳空字串並觸發背景查詢，下次回報即帶到 IP；
     /// 後端 `external_ip` 欄位為 `#[serde(default)]`，空值可容許。
     fn external_ip_cached(ttl: std::time::Duration) -> String {
+        // 查詢對外 IP 會連到第三方服務；關閉資料回報時不查。
+        if !crate::privacy_setting::inventory_reporting_enabled() {
+            return String::new();
+        }
         use std::sync::atomic::Ordering;
         use std::time::Instant;
 

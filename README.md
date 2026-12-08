@@ -34,6 +34,33 @@ EIS 伺服器，並接收伺服器的通知。以 Rust 與 [Dioxus](https://diox
 
 建置方式見 `desktop/BUILD.md`。第三方元件的授權見 `vendor/README.md` 與 `licenses/`。
 
+## 隱私權
+
+本程式會把電腦的硬體與軟體清單回報給斐嶺資訊的伺服器，這項回報可以在安裝時、登入時或程式內關閉。
+傳送哪些資料、傳給誰、保存多久，見 [隱私權政策](PRIVACY.md)。安裝畫面也會顯示這份說明。
+
+對外 IP 查詢使用 api.ipify.org、icanhazip.com、ifconfig.me；網路測速使用
+[Measurement Lab](https://www.measurementlab.net/privacy/)。兩者都只在開啟資料回報時使用。
+
+## 解除安裝
+
+- Windows：「設定 → 應用程式」或「控制台 → 程式和功能」移除「Feiling EIS Client」。
+- macOS：把 `FeilingClient.app` 從「應用程式」移到垃圾桶。
+
+留在電腦上的資料夾與清除方式見 [隱私權政策](PRIVACY.md)。
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+（上面這行是申請中的狀態：通過審核後，Windows 安裝檔與執行檔才會以 SignPath Foundation 的憑證簽章。）
+
+- 發行檔只由這個儲存庫的原始碼，經 [GitHub Actions](.github/workflows/build.yml) 建置後簽章；每一次簽章都要人工核准。
+- Committers and reviewers：[z9760405](https://github.com/z9760405)（斐嶺資訊有限公司）
+- Approvers：[z9760405](https://github.com/z9760405)
+- 外部的修改一律經 pull request，由上述成員審查後才合併。
+- 隱私權政策：[PRIVACY.md](PRIVACY.md)
+
 ## 回報安全問題
 
 請寄到 service@feiling.com.tw，不要開公開的 issue。

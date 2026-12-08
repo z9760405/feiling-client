@@ -102,7 +102,12 @@ impl ApiClient {
         let device_id = self.session.get_or_create_device_id();
 
         // 設備名稱：主機名稱 + 作業系統
-        let device_name = format!("{} ({})", sys_info.hostname, sys_info.os);
+        // 關閉資料回報時不送電腦名稱，只送作業系統。
+        let device_name = if crate::privacy_setting::inventory_reporting_enabled() {
+            format!("{} ({})", sys_info.hostname, sys_info.os)
+        } else {
+            format!("未回報名稱 ({})", sys_info.os)
+        };
 
         let response = self
             .client
@@ -209,6 +214,9 @@ impl ApiClient {
     }
 
     fn start_hardware_identity_report(reason: &'static str) {
+        if !crate::privacy_setting::inventory_reporting_enabled() {
+            return;
+        }
         let marker_path = crate::product_contract::local_data_dir()
             .join(crate::product_contract::STATE_DIR_NAME)
             .join(crate::product_contract::HARDWARE_IDENTITY_V2_MARKER);
@@ -756,6 +764,10 @@ impl ApiClient {
     pub async fn flush_upload_outbox(&self) {
         static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
         let Ok(_guard) = LOCK.try_lock() else { return; };
+        if !crate::privacy_setting::inventory_reporting_enabled() {
+            crate::privacy_setting::discard_pending_uploads();
+            return;
+        }
         let started = std::time::Instant::now();
         let Some(owner) = self.network_owner() else {
             return;
@@ -835,6 +847,10 @@ impl ApiClient {
         owner: &str,
     ) -> Result<(), ApiError> {
         const ATTEMPTS: u32 = 3;
+        // Every inventory upload (hardware report, software list, disk alert) passes through here.
+        if !crate::privacy_setting::inventory_reporting_enabled() {
+            return Err(ApiError::Network("inventory reporting is turned off on this computer".into()));
+        }
         let mut last_error = "request not attempted".to_string();
         let mut last_status = None;
 

@@ -32,6 +32,7 @@ pub mod notification_state;
 
 /// 產品名稱與路徑契約
 pub mod product_contract;
+mod privacy_setting;
 
 #[cfg(target_os = "macos")]
 mod macos_disk;
@@ -592,6 +593,10 @@ fn BackgroundWorkers() -> Element {
                                                     "DeviceInfoRequest received: request_id={}",
                                                     payload.request_id
                                                 ));
+                                                if !crate::privacy_setting::inventory_reporting_enabled() {
+                                                    crate::app_log::log("DeviceInfoRequest not answered: inventory reporting is turned off on this computer");
+                                                    return;
+                                                }
                                                 // 一次只跑一份盤點：每份都會開數個 PowerShell，
                                                 // 連續的要求不能疊加起來拖垮這台電腦。
                                                 let Some(_running) = InventoryRun::begin() else {
@@ -659,6 +664,16 @@ fn BackgroundWorkers() -> Element {
                                         }
                                         mqtt::MqttMessage::CollectHardware(payload) => {
                                             spawn(async move {
+                                                if !crate::privacy_setting::inventory_reporting_enabled() {
+                                                    crate::app_log::log("CollectHardware refused: inventory reporting is turned off on this computer");
+                                                    if let Some(id) = payload.request_id.as_deref() {
+                                                        let _ = api::API_CLIENT
+                                                            .get_or_init(api::ApiClient::new)
+                                                            .report_collection_status(id, "failed", Some("使用者已關閉資料回報"))
+                                                            .await;
+                                                    }
+                                                    return;
+                                                }
                                                 let Some(guard) =
                                                     CollectionCommandGuard::try_acquire(
                                                         &HARDWARE_COMMAND_RUNNING,
@@ -796,6 +811,16 @@ fn BackgroundWorkers() -> Element {
                                         }
                                         mqtt::MqttMessage::CollectSoftware(payload) => {
                                             spawn(async move {
+                                                if !crate::privacy_setting::inventory_reporting_enabled() {
+                                                    crate::app_log::log("CollectSoftware refused: inventory reporting is turned off on this computer");
+                                                    if let Some(id) = payload.request_id.as_deref() {
+                                                        let _ = api::API_CLIENT
+                                                            .get_or_init(api::ApiClient::new)
+                                                            .report_collection_status(id, "failed", Some("使用者已關閉資料回報"))
+                                                            .await;
+                                                    }
+                                                    return;
+                                                }
                                                 let Some(_guard) =
                                                     CollectionCommandGuard::try_acquire(
                                                         &SOFTWARE_COMMAND_RUNNING,
@@ -986,7 +1011,8 @@ fn BackgroundWorkers() -> Element {
                 let current_hour = now.hour();
 
                 // 每天中午 12:00 ~ 12:59 檢查一次
-                let is_noon = current_hour >= 12;
+                // 關閉資料回報時不做每日硬碟檢查，也就不會送出硬碟警示。
+                let is_noon = current_hour >= 12 && crate::privacy_setting::inventory_reporting_enabled();
                 let client = api::API_CLIENT.get_or_init(api::ApiClient::new);
                 let owner = client.network_owner();
                 let check_key = owner.as_ref().map(|s| format!("{s}:{today}"));

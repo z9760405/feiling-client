@@ -24,6 +24,28 @@
     <!-- MajorUpgrade blocks downgrades; force the accepted package to replace
          equal-version runtime DLLs and the unversioned updater executable. -->
     <Property Id="REINSTALLMODE" Value="amus" />
+
+    <!-- Inventory reporting is the user's choice. The privacy dialog (interactive installs only)
+         shows the notice and a ticked checkbox; the result is stored as the string value
+         InventoryReporting under HKLM\SOFTWARE\FeilingClient ("1" on, "0" off), which the client
+         reads before every collection and upload. Silent installs and updates keep a stored "0";
+         FEILING_INVENTORY=0 on the command line turns reporting off, FEILING_INVENTORY_CHOICE=1
+         turns it back on. The Chinese dialog text is applied by installer/localize-msi.py. -->
+    <Property Id="FEILING_INVENTORY" Value="1" />
+    <Property Id="FEILING_INVENTORY_SAVED">
+      <RegistrySearch Id="SavedInventoryChoice" Root="HKLM" Key="SOFTWARE\FeilingClient" Name="InventoryReporting" Type="raw" Win64="yes" />
+    </Property>
+    <CustomAction Id="InventoryShowSavedOff" Property="FEILING_INVENTORY" Value="" />
+    <CustomAction Id="InventoryStateOn" Property="FEILING_INVENTORY_STATE" Value="1" />
+    <CustomAction Id="InventoryStateOff" Property="FEILING_INVENTORY_STATE" Value="0" />
+    <UIRef Id="FeilingUI" />
+    <InstallUISequence>
+      <Custom Action="InventoryShowSavedOff" Sequence="60">FEILING_INVENTORY_SAVED AND FEILING_INVENTORY_SAVED&lt;&gt;"1" AND FEILING_INVENTORY_SAVED&lt;&gt;"#1"</Custom>
+    </InstallUISequence>
+    <InstallExecuteSequence>
+      <Custom Action="InventoryStateOn" Sequence="1401">FEILING_INVENTORY_CHOICE="1" OR (NOT FEILING_INVENTORY_CHOICE AND FEILING_INVENTORY="1" AND NOT (FEILING_INVENTORY_SAVED AND FEILING_INVENTORY_SAVED&lt;&gt;"1" AND FEILING_INVENTORY_SAVED&lt;&gt;"#1"))</Custom>
+      <Custom Action="InventoryStateOff" Sequence="1402">FEILING_INVENTORY_CHOICE="0" OR (NOT FEILING_INVENTORY_CHOICE AND (FEILING_INVENTORY&lt;&gt;"1" OR (FEILING_INVENTORY_SAVED AND FEILING_INVENTORY_SAVED&lt;&gt;"1" AND FEILING_INVENTORY_SAVED&lt;&gt;"#1")))</Custom>
+    </InstallExecuteSequence>
     <?ifdef var.ServiceMode ?>
     <Property Id="FEILING_WINDOWS_BUILD">
       <RegistrySearch Id="ModernWindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Win64="yes" />
@@ -77,6 +99,9 @@
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
         <Directory Id="APPLICATIONFOLDER" Name="FeilingClient">
+          <Component Id="InventorySetting" Guid="*" Win64="yes">
+            <RegistryValue Root="HKLM" Key="SOFTWARE\FeilingClient" Name="InventoryReporting" Type="string" Value="[FEILING_INVENTORY_STATE]" KeyPath="yes" />
+          </Component>
           <Component Id="MainExecutable" Guid="*" Win64="yes">
             <File Id="MainExe" Name="FeilingClient.exe" Source="$(var.StageDir)/FeilingClient.exe" KeyPath="yes" />
             <File Id="ServiceBuild" Name="service-build.json" Source="$(var.StageDir)/service-build.json" />
@@ -146,6 +171,7 @@
     </Directory>
 
     <Feature Id="MainApplication" Title="Feiling EIS Client" Level="1">
+      <ComponentRef Id="InventorySetting" />
       <ComponentRef Id="MainExecutable" />
       <ComponentRef Id="UpdaterExecutable" />
       <ComponentRef Id="StatusViewerExecutable" />
@@ -160,4 +186,45 @@
     <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://eis.feiling.com.tw" />
   </Product>
+
+  <Fragment>
+    <UI Id="FeilingUI">
+      <TextStyle Id="FeilingFont" FaceName="Microsoft JhengHei" Size="9" />
+      <TextStyle Id="FeilingTitle" FaceName="Microsoft JhengHei" Size="11" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="FeilingFont" />
+      <Dialog Id="PrivacyDlg" Width="370" Height="270" Title="[ProductName]">
+        <Control Id="Title" Type="Text" X="15" Y="8" Width="340" Height="18" NoPrefix="yes" Text="{\FeilingTitle}Privacy notice and inventory reporting" />
+        <Control Id="Policy" Type="ScrollableText" X="15" Y="30" Width="340" Height="150" Sunken="yes" TabSkip="no">
+          <Text SourceFile="$(var.PrivacyRtf)" />
+        </Control>
+        <Control Id="Report" Type="CheckBox" X="15" Y="186" Width="340" Height="18" CheckBoxValue="1" Property="FEILING_INVENTORY" Text="Report this computer's hardware and software inventory" />
+        <Control Id="Note" Type="Text" X="15" Y="206" Width="340" Height="24" NoPrefix="yes" Text="Without it you can still sign in, receive notifications, update and use the toolbox. You can change this later on the client's details page." />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Install" Type="PushButton" ElevationShield="yes" X="212" Y="243" Width="80" Height="17" Default="yes" Text="Install">
+          <Publish Property="FEILING_INVENTORY_CHOICE" Value="1" Condition="FEILING_INVENTORY=&quot;1&quot;" />
+          <Publish Property="FEILING_INVENTORY_CHOICE" Value="0" Condition="FEILING_INVENTORY&lt;&gt;&quot;1&quot;" />
+          <Publish Event="EndDialog" Value="Return" Condition="1" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit" Condition="1" />
+        </Control>
+      </Dialog>
+      <Dialog Id="FeilingProgressDlg" Width="370" Height="110" Title="[ProductName]" Modeless="yes">
+        <Control Id="Title" Type="Text" X="15" Y="12" Width="340" Height="18" NoPrefix="yes" Text="Installing, please wait..." />
+        <Control Id="ActionText" Type="Text" X="15" Y="36" Width="340" Height="14" NoPrefix="yes">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="ProgressBar" Type="ProgressBar" X="15" Y="56" Width="340" Height="10" ProgressBlocks="yes" Text="Progress">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="299" Y="80" Width="56" Height="17" Default="yes" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit" Condition="1" />
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="PrivacyDlg" Sequence="1100">NOT Installed</Show>
+        <Show Dialog="FeilingProgressDlg" Sequence="1200" />
+      </InstallUISequence>
+    </UI>
+  </Fragment>
 </Wix>

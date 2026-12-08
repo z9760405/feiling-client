@@ -440,6 +440,9 @@ impl MqttClient {
         request_id: &str,
         info: serde_json::Value,
     ) -> Result<(), MqttError> {
+        if !crate::privacy_setting::inventory_reporting_enabled() {
+            return Err(MqttError::NotConnected);
+        }
         let client_guard = self.client.read().await;
         let client = client_guard.as_ref().ok_or(MqttError::NotConnected)?;
 

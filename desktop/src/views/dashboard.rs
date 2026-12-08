@@ -122,6 +122,11 @@ pub fn Dashboard() -> Element {
 
             // 同時獲取外網 IP
             spawn(async move {
+                // 查詢對外 IP 會連到第三方服務；關閉資料回報時不查。
+                if !crate::privacy_setting::inventory_reporting_enabled() {
+                    external_ip.set("未查詢（已關閉資料回報）".to_string());
+                    return;
+                }
                 let ip_client = reqwest::Client::builder()
                     .connect_timeout(std::time::Duration::from_secs(3))
                     .timeout(std::time::Duration::from_secs(5))

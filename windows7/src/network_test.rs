@@ -137,6 +137,9 @@ async fn send_pending(pending: &Pending) -> Result<(), String> {
     }
 }
 pub async fn tick() -> Result<(), String> {
+    if !crate::privacy_setting::inventory_reporting_enabled() {
+        return Ok(());
+    }
     if pending_path().exists() {
         let bytes = std::fs::read(pending_path()).map_err(|_| "state_read")?;
         let pending: Pending = serde_json::from_slice(&bytes).map_err(|_| "state_corrupt")?;

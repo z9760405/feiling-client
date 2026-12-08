@@ -128,6 +128,10 @@ async fn run() {
     let mut last_attempt: Option<(String, std::time::Instant)> = None;
     loop {
         let client = crate::api::API_CLIENT.get_or_init(crate::api::ApiClient::new);
+        if !crate::privacy_setting::inventory_reporting_enabled() {
+            tokio::time::sleep(std::time::Duration::from_secs(300)).await;
+            continue;
+        }
         if let Some(owner) = client.network_owner() {
             // Fetch again after outages/configuration changes; never terminate the worker.
             if let Ok(config) = client.get_collection_config().await {

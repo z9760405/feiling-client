@@ -156,8 +156,12 @@ if [[ "${FEILING_WINDOWS_SERVICE_MSI:-0}" == "1" ]]; then
   CARGO_TARGET_DIR="$BUILD_ROOT/msi-actions" cargo build --release --target "$TARGET_TRIPLE" --locked --manifest-path installer/msi-actions/Cargo.toml
   set -- "$@" -D "ServiceMode=1" -D "MigrationDll=$BUILD_ROOT/msi-actions/$TARGET_TRIPLE/release/feiling_msi_actions.dll"
 fi
+# The privacy dialog: wixl needs its UI extension, and the notice as ASCII-only RTF.
+python3 installer/localize-msi.py rtf wix/privacy-notice.zh-TW.txt "$BUILD_ROOT/privacy-notice.rtf"
 G_DEBUG=fatal-criticals wixl \
   "$@" \
+  --ext ui \
+  -D "PrivacyRtf=$BUILD_ROOT/privacy-notice.rtf" \
   -D "Version=$VERSION" \
   -D "StageDir=$STAGE_DIR" \
   -D "IconPath=$(pwd)/icons/icon.ico" \
@@ -184,6 +188,9 @@ if [[ "${FEILING_WINDOWS_SERVICE_MSI:-0}" == "1" ]]; then
     }'
   # Migration is embedded in this MSI. No outer Setup.exe/CMD/ZIP bootstrapper.
 fi
+
+# Chinese dialog text, and the dialog's choice passed on to the elevated half of the install.
+python3 installer/localize-msi.py apply "$OUTPUT_MSI"
 
 echo "Windows package created: $OUTPUT_MSI"
 shasum -a 256 "$OUTPUT_MSI"
