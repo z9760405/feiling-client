@@ -45,7 +45,12 @@ fn main() {
             format!("VERSION_MAJOR={major}"),
             format!("VERSION_MINOR={minor}"),
             format!("VERSION_PATCH={patch}"),
-            format!("VERSION_STRING=\\\"{major}.{minor}.{patch}.0\\\""),
+            // llvm-rc (cross build) needs the quotes escaped; rc.exe on a Windows host takes them as they are.
+            if cfg!(windows) {
+                format!("VERSION_STRING=\"{major}.{minor}.{patch}.0\"")
+            } else {
+                format!("VERSION_STRING=\\\"{major}.{minor}.{patch}.0\\\"")
+            },
         ];
         if let Err(error) = embed_resource::compile("app.rc", &definitions).manifest_required() {
             panic!("Failed to embed required Windows resources: {error}");

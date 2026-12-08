@@ -24,7 +24,7 @@ jobs:
       - name: Install cross toolchain and MSI tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mingw-w64 msitools zip
+          sudo apt-get install -y --no-install-recommends mingw-w64 msitools wixl zip
           rustup toolchain install "$RUST_STABLE" --profile minimal --target x86_64-pc-windows-gnu
           rustup default "$RUST_STABLE"
       - name: Unit tests of the installer migration library
