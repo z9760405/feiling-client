@@ -127,7 +127,7 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: macOS (universal binaries)
+    name: macOS (DMG + update archive)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -152,8 +152,30 @@ jobs:
           lipo -create -output target/universal/updater updater/target/aarch64-apple-darwin/release/updater updater/target/x86_64-apple-darwin/release/updater
           lipo -info target/universal/FeilingClient target/universal/updater
           shasum -a 256 target/universal/*
+      - name: Build the network test helper
+        working-directory: desktop
+        run: |
+          bash build-network-helper.sh darwin arm64
+          bash build-network-helper.sh darwin amd64
+          lipo -create -output target/universal/ndt7-client target/network-helper/darwin-arm64/ndt7-client target/network-helper/darwin-amd64/ndt7-client
+      - name: Package (app bundle, update archive, DMG)
+        working-directory: desktop
+        env:
+          FEILING_MACOS_APP: target/universal/FeilingClient
+          FEILING_MACOS_UPDATER: target/universal/updater
+          FEILING_MACOS_NETWORK_HELPER: target/universal/ndt7-client
+          FEILING_MACOS_NETWORK_LICENSE: target/network-helper/darwin-arm64/ndt7-LICENSE.txt
+          FEILING_MACOS_OUTPUT_DIR: target/macos-package
+        run: |
+          python3 macos-bundle/package.py
+          rm -rf target/macos-package/staging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal-binaries
+          path: desktop/target/universal/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: macos-universal
-          path: desktop/target/universal/
+          path: desktop/target/macos-package/
           if-no-files-found: error

@@ -54,6 +54,7 @@ MSI 與更新用的 ZIP 是同一份內容；MSI 另外包含 `installer/msi-act
 | `build-macos-signed.sh <版本> [API 網址]` | Developer ID 並送 Apple 公證 | 同上 |
 | `create-dmg.sh <版本> [.app 路徑]` | DMG 本身只做 ad-hoc 簽名 | DMG 映像檔 |
 | `package-macos-universal.sh` | 無 | 把 arm64 與 x86_64 合成通用版；需要一份既有的套件當範本 |
+| `macos-bundle/package.py` | ad-hoc，未公證 | 由通用版執行檔組出 `FeilingClient.app`、更新檔 tar.gz 與 DMG，不需要既有套件；用法見檔頭 |
 
 App 是 `FeilingClient.app`，`Contents/MacOS/` 內有 `FeilingClient`、`updater`、`ndt7-client`。
 `build-macos.sh` 的壓縮檔另外附上 `INSTALL_MACOS.md`。
