@@ -152,6 +152,10 @@ jobs:
           lipo -create -output target/universal/updater updater/target/aarch64-apple-darwin/release/updater updater/target/x86_64-apple-darwin/release/updater
           lipo -info target/universal/FeilingClient target/universal/updater
           shasum -a 256 target/universal/*
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: false
       - name: Build the network test helper
         working-directory: desktop
         run: |
