@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="BD950BA8-A305-4FD3-9979-10933A381735" Name="Feiling EIS Client" Language="1033" Version="0.7.35" Manufacturer="Feiling Information" UpgradeCode="E579DECF-F965-4F3F-972A-67B300603320">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MediaTemplate EmbedCab="yes" />
+    <MajorUpgrade DowngradeErrorMessage="A newer Win7 Client is already installed." />
+    <Property Id="REINSTALLMODE" Value="amus" />
+    <Condition Message="Isolated Win7 USER-PC acceptance only.">VersionNT = 601 AND ComputerName ~= "USER-PC"</Condition>
+    <Property Id="FEILING_DISPLAY_VERSION" Secure="yes">
+      <RegistrySearch Id="InstalledDisplayVersion" Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{BD950BA8-A305-4FD3-9979-10933A381735}" Name="DisplayVersion" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="This MSI predates the installed ZIP update. Use a matching newer installer; uninstall still preserves your profile.">NOT Installed OR REMOVE~="ALL" OR FEILING_DISPLAY_VERSION = "0.7.35" OR FEILING_DISPLAY_VERSION = "0.7.35-win7.acceptance1"</Condition>
+    <Property Id="WEBVIEW2_VERSION" Secure="yes">
+      <RegistrySearch Id="WebView2Version" Root="HKLM" Key="SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="WebView2 109.0.1518.140 must be installed separately by your engineer (x64, per-machine). This Client package does not install Runtime.">REMOVE~="ALL" OR WEBVIEW2_VERSION = "109.0.1518.140"</Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="FeilingClient">
+          <Component Id="Main" Guid="A0892291-F6BB-421C-9CA1-19C87395E508" Win64="yes"><File Id="MainExe" Source="$(var.Stage)/FeilingClient.exe" KeyPath="yes" /></Component>
+          <Component Id="Updater" Guid="A9C85E06-BEB4-4BEE-A2E1-34B88A15595B" Win64="yes"><File Id="UpdaterExe" Source="$(var.Stage)/updater.exe" KeyPath="yes" /></Component>
+          <Directory Id="Assets" Name="assets">
+            <Component Id="Images" Guid="69B7DD2C-B952-477F-A82D-F5F4B827C3D1" Win64="yes">
+              <File Id="Logo" Source="$(var.Stage)/assets/feiling_logo.png" KeyPath="yes" />
+              <File Id="QR" Source="$(var.Stage)/assets/line_offical_qrcode.png" />
+              <File Id="Icon" Source="$(var.Stage)/assets/favicon.ico" />
+            </Component>
+            <Component Id="Win7Styles" Guid="EC66CA16-2AD9-48F6-8C28-8A7EBE8E8301" Win64="yes">
+              <File Id="Win7Css" Source="$(var.Stage)/assets/tailwind.win7.css" KeyPath="yes" />
+            </Component>
+          <Component Id="AdditionalAssets" Guid="519FB5B6-FE9F-4D25-95D8-82C2A3D6681F" Win64="yes"><File Id="HeaderAsset" Source="$(var.Stage)/assets/header.svg" KeyPath="yes" /><File Id="BaseStyles" Source="$(var.Stage)/assets/tailwind.css" /></Component></Directory>
+        <Component Id="ReleaseManifest" Guid="528729B6-D61F-4496-871E-6D05A128CA35" Win64="yes"><File Id="ReleaseManifestFile" Source="$(var.Stage)/win7-release.json" KeyPath="yes" /></Component></Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Client" Level="1"><ComponentRef Id="Main" /><ComponentRef Id="Updater" /><ComponentRef Id="Images" /><ComponentRef Id="Win7Styles" /><ComponentRef Id="AdditionalAssets" /><ComponentRef Id="ReleaseManifest" /></Feature>
+    <Icon Id="ProductIcon" SourceFile="$(var.Stage)/assets/favicon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
+    <Property Id="ARPNOMODIFY" Value="yes" />
+  <Binary Id="Win7Prerequisite" SourceFile="Win7Prerequisite.dll" /><CustomAction Id="CheckWin7Prerequisites" BinaryKey="Win7Prerequisite" DllEntry="CheckWin7Prerequisites" Execute="immediate" Return="check" /><InstallExecuteSequence><Custom Action="CheckWin7Prerequisites" Before="InstallValidate">NOT REMOVE~="ALL"</Custom></InstallExecuteSequence></Product>
+</Wix>

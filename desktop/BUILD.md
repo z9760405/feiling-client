@@ -81,7 +81,22 @@ cargo +nightly build -Z build-std=std,panic_abort --target x86_64-win7-windows-m
   --release --locked --no-default-features --features desktop,win7-compat
 ```
 
-還需要一個能連結 MSVC 目標的連結器與 Windows SDK 函式庫，這部分的設定與打包成 MSI / ZIP 的腳本
-不在這個儲存庫。`windows7/` 下沒有 `updater/`，`build.rs` 找不到時會跳過 updater 的編譯。
+還需要一個能連結 MSVC 目標的連結器與 Windows SDK 函式庫；在 Windows 上裝了 Visual Studio Build Tools 即可，
+`.github/workflows/build.yml` 的 `windows7` 工作就是這樣建置的。
+
+Windows 7 的更新程式是另一份原始碼，在儲存庫根目錄的 `release-updater-0736/updater/`（不是 `desktop/updater/`），
+以同樣的目標與旗標編譯。這份原始碼是凍結的：正式發行沿用同一顆已驗收的 `updater.exe`，內容有變動就必須重新驗收。
+
+打包成更新檔（ZIP）與安裝檔（MSI）用 `windows7/packaging/package.py`，在 Linux 或 macOS 上執行，需要
+`wixl`、`msitools` 與 `mingw-w64`：
+
+```bash
+FEILING_WIN7_APP=<FeilingClient.exe> FEILING_WIN7_UPDATER=<updater.exe> \
+FEILING_UPDATER_NEW_BASELINE=1 FEILING_WIN7_OUTPUT_DIR=<尚不存在的輸出資料夾> \
+  python3 windows7/packaging/package.py
+```
+
+同一個資料夾裡的 `Win7Prerequisite.c` 是安裝檔的自訂動作（檢查必要條件、整理已完成的更新紀錄），
+`major.wxs` 是安裝檔範本，`prepare-channel-package.py` 產生更新檔內的檔案清單。
 該目錄下的 `build-windows*.ps1`、`build-windows-on-macos.sh`、`package-macos-universal.sh`
 是從 `desktop/` 沿用的，未針對 Windows 7 驗證。

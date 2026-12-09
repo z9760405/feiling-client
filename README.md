@@ -27,7 +27,9 @@ EIS 伺服器，並接收伺服器的通知。以 Rust 與 [Dioxus](https://diox
 
 - `desktop/`：Windows 10/11 與 macOS 的主程式。`updater/` 是獨立的更新程式，`status-viewer/` 是狀態小程式，
   `installer/` 與 `wix/` 是 MSI 安裝檔與其自訂動作。
-- `windows7/`：Windows 7 版本（另一份原始碼，使用 `vendor/` 內修改過的相依元件）。
+- `windows7/`：Windows 7 版本（另一份原始碼，使用 `vendor/` 內修改過的相依元件）。`packaging/` 是它的
+  更新檔與 MSI 安裝檔的打包程式。
+- `release-updater-0736/`：Windows 7 版本的更新程式（凍結，內容變動就要重新驗收）。
 - `shared/`：兩個版本共用的程式。
 - `vendor/`：修改過的第三方元件，各自保留原授權：`tao`（Apache-2.0）、`tray-icon`（MIT 或 Apache-2.0）、
   `webview2-com-sys`（MIT，上游 <https://github.com/wravery/webview2-rs>；內含微軟的 WebView2 載入器）。
